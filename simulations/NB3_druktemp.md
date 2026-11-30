@@ -175,7 +175,6 @@ Laten we het eerst zo eenvoudig mogelijk maken en controleren of het lukt om hon
 Als resultaat beperken we ons tot het plotten van de posities van de deeltjes en hun snelheden.
 
 ```python tags=[]
-
 # doorlopen van de simulatie
 for i in range(100):
     take_time_step(particles)
@@ -223,15 +222,21 @@ Schrijf een functie die de temperatuur van het gas in onze simulatie bepaalt:
 ```python tags=["NB3_tempfun"]
 def temperature(particles) -> float:
     ### YOUR CODE HERE ###
-    k = 1 #constante van Boltzmann [J/K]
+    factor_m = 4.82e-26 #massa N2 [kg]
+    factor_v = 410 #karakteristieke snelheid deeltje [m/s]
+
+    factor_kin = factor_m*factor_v**2 #kinetische energie [kg * (m/s)**2]
+    
+    k = 1.380649e-23 #constante van Boltzmann [J/K]
     f = 2 #2 vrijheidsgraden, 2D
+    
     kin_tot = 0
     for p in particles:
         kin_tot += p.kin_energy
         
     mean_kin_energy = kin_tot /len(particles) #gemiddelde waarde kinetische energie
 
-    temp = (2*mean_kin_energy)/(f*k) #berekening temp
+    temp = (2*mean_kin_energy*factor_kin)/(f*k) #berekening temp
     
     return temp
 ```
@@ -247,15 +252,8 @@ Gebruik deze functie om een simulatie te maken waarin je de temperatuur als func
 ```python tags=["NB3_check_const_temp"]
 # ruimte voor uitwerking
 
-k = 1.380649e-23 #constante van Boltzmann [J/K]
-
-#vermenigvuldigingsfactoren
-factor_m = 4.82e-26 #massa N2 [kg]
 factor_v = 410 #karakteristieke snelheid deeltje [m/s]
-
-factor_kin = factor_m*factor_v**2 #kinetische energie [kg * (m/s)**2]
-
-factor_x = 0.3e-9/(V_0*factor_v) #lengtefactor [m], straal N2/radius
+factor_x = 0.3e-9 #lengtefactor [m], straal N2/radius
 factor_t = factor_x/factor_v #tijdfactor [s]
 
 particles = []
@@ -271,8 +269,8 @@ for i in range(100):
     ### YOUR CODE HERE ###
     temperatures[i] = temperature(particles)
 
-factor_times = times*factor_t*DT
-temperatures = (temperatures*factor_kin)/k
+factor_times = times*factor_t*0.1
+#temperatures = (temperatures*factor_kin)/k
 
 #plot zonder uitbreiding
 plt.figure()
