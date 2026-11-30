@@ -80,7 +80,7 @@ $v = \sqrt{\frac{f k_B T}{m}}$
 
 $m = \frac{M}{N_A} = \frac{0,029}{6,022 \cdot 10^{23}} = 4,82 \cdot 10^{-26} \text{ kg}$
 
-$v = \sqrt{\frac{2 \cdot 1,38 \cdot 10^{-23} \cdot 293}{4,82 \cdot 10^{-26}}} = 4 \cdot 10^2 \text{ m/s}$
+$v = \sqrt{\frac{2 \cdot 1,38 \cdot 10^{-23} \cdot 293}{4,82 \cdot 10^{-26}}} = 410 \text{ m/s}$
 ```
 
 ```{exercise} Radius
@@ -354,7 +354,7 @@ plt.figure()
 plt.plot(tijd, energy_tot)
 plt.xlabel('Tijd (s)')
 plt.ylabel('Totale kinetische energie (J)')
-plt.ylim(19.75,20.25)
+plt.ylim(1.9999999,20.0000001)
 plt.show()
 
 verschil = np.max(energy_tot)-np.min(energy_tot)
