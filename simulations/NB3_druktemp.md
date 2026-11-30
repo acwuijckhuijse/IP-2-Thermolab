@@ -223,9 +223,13 @@ Schrijf een functie die de temperatuur van het gas in onze simulatie bepaalt:
 ```python tags=["NB3_tempfun"]
 def temperature(particles) -> float:
     ### YOUR CODE HERE ###
-    k = 1.380649e-23 #constante van Boltzmann [J/K]
+    k = 1 #constante van Boltzmann [J/K]
     f = 2 #2 vrijheidsgraden, 2D
-    mean_kin_energy = sum(p.kin_energy for p in particles)/len(particles) #gemiddelde waarde kinetische energie
+    kin_tot = 0
+    for p in particles:
+        kin_tot += p.kin_energy
+        
+    mean_kin_energy = kin_tot /len(particles) #gemiddelde waarde kinetische energie
 
     temp = (2*mean_kin_energy)/(f*k) #berekening temp
     
@@ -243,10 +247,15 @@ Gebruik deze functie om een simulatie te maken waarin je de temperatuur als func
 ```python tags=["NB3_check_const_temp"]
 # ruimte voor uitwerking
 
+k = 1.380649e-23 #constante van Boltzmann [J/K]
+
 #vermenigvuldigingsfactoren
 factor_m = 4.82e-26 #massa N2 [kg]
 factor_v = 410 #karakteristieke snelheid deeltje [m/s]
-factor_x = 1.82e-10/0.3 #lengtefactor [m], straal N2/radius
+
+factor_kin = factor_m*factor_v**2 #kinetische energie [kg * (m/s)**2]
+
+factor_x = 0.3e-9/(V_0*factor_v) #lengtefactor [m], straal N2/radius
 factor_t = factor_x/factor_v #tijdfactor [s]
 
 particles = []
@@ -263,7 +272,7 @@ for i in range(100):
     temperatures[i] = temperature(particles)
 
 factor_times = times*factor_t*DT
-temperatures = temperatures*factor_m*factor_v**2
+temperatures = (temperatures*factor_kin)/k
 
 #plot zonder uitbreiding
 plt.figure()
