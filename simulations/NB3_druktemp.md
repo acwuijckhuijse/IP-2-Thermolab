@@ -33,10 +33,10 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
 
-BOX_SIZE_0 = 10                # Hoogte en lengte startvolume
+BOX_SIZE_0 = 10e               # Hoogte en lengte startvolume 10^-8 m
 N = 40                         # Aantal deeltjes
-V_0 = 1                        # Startsnelheid van deeltjes
-RADIUS = 0.3                   # Straal van moleculen
+V_0 = 1                      # Startsnelheid van deeltjes 100
+RADIUS = 0.3                  # Straal van moleculen1. 10^-9
 DT = 0.1 * RADIUS / V_0        # Tijdstap om geen botsing te missen
 ```
 
@@ -116,7 +116,7 @@ def create_particles(particles):
         vx = np.random.uniform(-V_0, V_0)
         vy = np.random.choice([-1, 1]) * np.sqrt(V_0**2 - vx**2)        
         pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
-        particles.append(ParticleClass(m=1.0, v=[vx, vy], r=pos, R=RADIUS))
+        particles.append(ParticleClass(m=1.0e-26, v=[vx, vy], r=pos, R=RADIUS))
 
 # note dat deze handle_collisions functie anders is dan we gedaan in brownian motion
 # controleer zelf welke van de twee functies sneller is (wat, zoals gezegd, sterk afhangt van het aantal deeltjes!)
@@ -159,8 +159,12 @@ plt.xlim(-BOX_SIZE_0/2, BOX_SIZE_0/2)
 plt.ylim(-BOX_SIZE_0/2, BOX_SIZE_0/2)
 for p in particles:
     plt.plot(p.r[0], p.r[1], 'k.', ms=25)
-    plt.arrow(p.r[0], p.r[1], p.v[0], p.v[1], 
-              head_width=0.05, head_length=0.1, color='red')
+    plt.quiver(p.r[0], p.r[1],
+           p.v[0], p.v[1],
+           color='red',
+           angles='xy',
+           scale_units='xy',
+            scale=1e11)
 plt.plot(particles[0].r[0],particles[0].r[1], 'r.', ms=25)
 plt.show()
 ```
@@ -190,8 +194,12 @@ plt.ylim(-BOX_SIZE_0/2, BOX_SIZE_0/2)
 
 for p in particles:
     plt.plot(p.r[0], p.r[1], 'k.', ms=25)
-    plt.arrow(p.r[0], p.r[1], p.v[0], p.v[1], 
-              head_width=0.05, head_length=0.1, color='red')
+    plt.quiver(p.r[0], p.r[1],
+           p.v[0], p.v[1],
+           color='red',
+           angles='xy',
+           scale_units='xy',
+            scale=0.5e11)
 plt.plot(particles[0].r[0],particles[0].r[1], 'r.', ms=25)
 plt.show()
 ```
@@ -221,8 +229,11 @@ Schrijf een functie die de temperatuur van het gas in onze simulatie bepaalt:
 ```
 
 ```python tags=["NB3_tempfun"]
-def temperature(particles) -> float:
+def temperature(particles, kin_energy) -> float:
     temp = 0.0 
+    f = 2
+    k = 1.380649e-23
+    temp = (kin_energy)/(k*N)
     ### YOUR CODE HERE ###
     return temp
 ```
@@ -238,19 +249,25 @@ Gebruik deze functie om een simulatie te maken waarin je de temperatuur als func
 ```python tags=["NB3_check_const_temp"]
 # ruimte voor uitwerking
 
+
 particles = []
 temperatures = np.zeros(100, dtype=float)
-times = np.linspace(1, 100, 100)
+times = np.arange(1, 101)*DT
+print (times)
 
 create_particles(particles)
 for i in range(100):
     take_time_step(particles)
+    kin_energy = sum(p.kin_energy for p in particles)
+    temperatures[i] = temperature(particles, kin_energy)
     # vastleggen van temperatuur per tijdstap
     ### YOUR CODE HERE ###
 
 plt.figure()
-plt.xlabel('Time')
-plt.ylabel('Temperature')
+plt.xlabel('Time(s)')
+plt.ylabel('Temperature(K)')
+plt.plot(times,temperatures)
+plt.ylim(200,300)
 # plotten van tijd tegen temperatuur
 ### YOUR CODE HERE ###
 plt.show()
@@ -344,8 +361,16 @@ Wat zou je als verklaring hiervoor geven?
 
 ```python tags=["NB3_plot_pres"]
 particles = []
+
+
 pressures = np.zeros(100, dtype=float)
 times = np.linspace(1, 100, 100)
+
+create_particles(particles)
+pressure = 0.0
+for i in range(100):
+    take_time_step(particles)
+    pressures[i] = pressure
 
 ### YOUR CODE HERE ###
 
@@ -356,6 +381,8 @@ plt.ylabel('Pressure [a.u.]')
 plt.plot(times, pressures, '-r')
 
 plt.show()
+
+#de grafiek is niet constant, omdat de druk alleen verhoogd wordt als de deeltjes op de wanden botsen.
 
 ```
 
@@ -377,6 +404,26 @@ Zet je initiële waarden weer terug.
 
 ```python tags=[]
 ### YOUR CODE HERE ###
+particles = []
+pressures = np.zeros(100, dtype=float)
+times = np.linspace(1, 100, 100)
+#BOX_SIZE_0 = 10e-9*np.sqrt(10)   
+#N =400
+create_particles(particles)
+
+for i in range(100):
+    take_time_step(particles)
+    pressures[i] = pressure
+
+### YOUR CODE HERE ###
+
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+
+plt.plot(times, pressures, '-r')
+
+plt.show()
 
 ```
 
@@ -408,7 +455,7 @@ def handle_walls(particles):
     for p in particles:
         left_right_collision(p)
         top_down_collision(p)    
-    alpha = 0.1
+    alpha = 0.3
     pressure = alpha * impulse_outward / (4 * BOX_SIZE_0 * DT) + (1-alpha) * pressure # omtrek volume is oppervlak (2D sim)
 ```
 
@@ -426,6 +473,27 @@ times = np.linspace(1, N_steps, N_steps)
 create_particles(particles)
 
 ### YOUR CODE HERE ###
+particles = []
+pressures = np.zeros(100, dtype=float)
+times = np.linspace(1, 100, 100)
+
+create_particles(particles)
+
+for i in range(100):
+    take_time_step(particles)
+    pressures[i] = pressure
+
+### YOUR CODE HERE ###
+
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+
+plt.plot(times, pressures, '-r')
+
+plt.show()
+
+### YOUR CODE HERE ###
 
 ```
 
@@ -438,6 +506,8 @@ We kunnen de gevonden druk nu wel uitdrukken in SI-eenheden met behulp van de vo
 
 ```{solution} ex-druktemp-7
 ### YOUR CODE HERE ###
+
+Er wordt gemodeleerd met veel minder moleculen dan er echt in een band zitten, namelijk maar 40. Daarnaast is een fietsbad 3d waardoor er in een echte fietsbad meer botsingen worden waargenomen.
 ```
 
 
@@ -451,6 +521,7 @@ Leg op basis van de vormen die je ziet en de bijbehorende wiskunde uit dat dit e
 ```{solution} ex-druktemp-8
 ### YOUR CODE HERE ###
 ```
+In de grafiek is te zien dat de pieken breder zijn en langzamer dalen dan stijgen waardoor er aan de rechterkant van iedere piek een curve ontstaat. Daarnaast zie je in de wiskunde dat er voor ieder nieuw punt een deel van het vorige punt wordt meegenomen, waardoor je een soort gemiddelde neemt.Daarnaast heeft de serie de vorm van een machtreeks, waardoor de naam exponentiel te verklaren is.
 
 
 Om te voorspellen welke waarde de druk hier dan wel krijgt, moeten we de formule verder ontwikkelen. We hebben al gezien dat de druk ten gevolge van de stoot op de wand werd gegeven door:
@@ -480,6 +551,14 @@ Controleer of je uitkomst overeenkomt met de theorie en verifieer hiermee de cod
 
 ```python
 ### YOUR CODE HERE ###
+#v = np.sqrt(p.vx**2 + p.vy**2)
+print(p.v)
+print(V_0)
+print(v2)
+v2 = np.mean([np.sum(p.v**2) for p in particles])
+def func_9(m,N,A,v):
+    return (m*N*v)/(2*A)
+print(func_9(p.m,N,BOX_SIZE_0**2,v2))   
 ```
 
 In [de formule voor de tweedimensionale druk](2d_pressure) kan je de structuur van de ideale gaswet herkennen. 

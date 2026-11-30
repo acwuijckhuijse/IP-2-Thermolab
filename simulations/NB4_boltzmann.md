@@ -28,10 +28,10 @@ import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
 from scipy.optimize import curve_fit
 
-BOX_SIZE_0 = 10                # Hoogte en lengte startvolume
+BOX_SIZE_0 = 10e-10               # Hoogte en lengte startvolume
 N = 40                         # Aantal deeltjes
-V_0 = 1                        # Startsnelheid van deeltjes
-RADIUS = 0.3                   # Straal van moleculen
+V_0 = 1e2                       # Startsnelheid van deeltjes
+RADIUS = 0.3e-9                  # Straal van moleculen
 DT = 0.1 * RADIUS / V_0        # Tijdstap om geen botsing te missen
 ```
 
@@ -146,7 +146,7 @@ plt.ylim(-BOX_SIZE_0/2, BOX_SIZE_0/2)
 for p in particles:
     plt.plot(p.r[0], p.r[1], 'k.', ms=25)
     plt.arrow(p.r[0], p.r[1], p.v[0], p.v[1], 
-              head_width=0.05, head_length=0.1, color='red')
+              head_width=0.05e-10, head_length=0.1e-10, color='red')
 plt.show()
 ```
 
@@ -165,7 +165,12 @@ Maak een alternatieve vorm van de functie `create_particles` die alle deeltjes e
 def create_uniform_particles(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
     particles.clear()
-    ### YOUR CODE HERE ###
+    for i in range(N):
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+        particles.append(ParticleClass(m=1.0, v=[0, V_0], r=pos, R=RADIUS))
+        
+        
+        ### YOUR CODE HERE ###
 ```
 
 
@@ -176,9 +181,27 @@ Creëer `N` deeltjes met deze functie en plot hiervan de kinetische energie in d
 
 ```python tags=["NB4_numsteps"]
 # Jouw antwoord
+create_uniform_particles(particles)
 
-#def calculate_num_steps():
-#    return ...
+def calculate_num_steps():
+   return (2*BOX_SIZE_0)/DT
+
+steps = int((calculate_num_steps()))
+print(steps)
+kiny = np.zeros(steps)
+kinx = np.zeros(steps)
+for i in range(steps):
+    take_time_step(particles)
+    kinx[i] = 0
+    kiny[i] = sum(0.5 * p.m * p.v[1]**2 for p in particles)
+    
+time = np.linspace(0,steps+1,steps)
+plt.figure(1)
+plt.plot(time,kinx)
+plt.xlabel('tijd')
+plt.ylabel('kin_energy')
+plt.plot(time,kiny)
+
 
 ### YOUR CODE HERE ###
 ```
@@ -197,7 +220,7 @@ Om de snelheidsverdeling van de deeltjes te bepalen kan je gebruik maken van de 
 
 ```python
 particles = []
-
+num_steps = 100
 create_uniform_particles(particles)
 for i in range(num_steps):
     take_time_step(particles)
@@ -349,7 +372,7 @@ Maak een fit van het histogram dat je hierboven hebt gemaakt en haal hieruit de 
 
 ```python tags=["NB4_maxwell2d"]
 # Jouw antwoord
-
+k =1.38e-23
 particles = []
 num_bins = 20
 tot_counts = np.zeros(num_bins, dtype=float)
@@ -369,8 +392,20 @@ for i in range(5000):
 
 norm_counts = tot_counts / 20
 
+bin_centers = (bins[:-1] + bins[1:]) / 2
+
 def maxwell2d(v,a):
-### YOUR CODE HERE ###
+    return 2*a*v*np.exp(-v**2*a)
+
+val,cov = curve_fit(maxwell2d, bin_centers, norm_counts)
+a = val
+print(val)
+
+def funT():
+    return p.m/(2*a*k)
+print(funT())
+plt.stairs(norm_counts, bins, fill='True')
+plt.show()    
 ```
 
 ```{exercise}
