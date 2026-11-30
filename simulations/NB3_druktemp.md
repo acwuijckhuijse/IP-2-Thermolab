@@ -222,8 +222,13 @@ Schrijf een functie die de temperatuur van het gas in onze simulatie bepaalt:
 
 ```python tags=["NB3_tempfun"]
 def temperature(particles) -> float:
-    temp = 0.0 
     ### YOUR CODE HERE ###
+    k = 1.3806491e-23 #constante van Boltzmann [J/K]
+    f = 2 #2 vrijheidsgraden, 2D
+    mean_kin_energy = sum(p.kin_energy for p in particles)/len(particles) #gemiddelde waarde kinetische energie
+
+    temp = (2*mean_kin_energy)/(f*k) #berekening temp
+    
     return temp
 ```
 
@@ -238,21 +243,46 @@ Gebruik deze functie om een simulatie te maken waarin je de temperatuur als func
 ```python tags=["NB3_check_const_temp"]
 # ruimte voor uitwerking
 
+k = 1.3806491e-23 #constante van Boltzmann [J/K]
+
+#vermenigvuldigingsfactoren
+factor_m = 4.82e-26 #massa N2 [kg]
+factor_v = 410 #karakteristieke snelheid deeltje [m/s]
+factor_x = 1.82e-10/0.3 #lengtefactor [m], straal N2/radius
+factor_t = factor_x/factor_v #tijdfactor [s]
+
 particles = []
 temperatures = np.zeros(100, dtype=float)
-times = np.linspace(1, 100, 100)
+times = np.linspace(1,100,100)
+
+steps = np.arange(1,101) 
 
 create_particles(particles)
 for i in range(100):
     take_time_step(particles)
     # vastleggen van temperatuur per tijdstap
     ### YOUR CODE HERE ###
+    temperatures[i] = temperature(particles)
 
+factor_times = times*factor_t*DT
+factor_temperatures = temperatures*factor_m*factor_v**2
+
+#plot zonder uitbreiding
 plt.figure()
 plt.xlabel('Time')
 plt.ylabel('Temperature')
 # plotten van tijd tegen temperatuur
 ### YOUR CODE HERE ###
+plt.plot(times,temperatures)
+plt.xlim(0,100)
+plt.show()
+
+#plot met uitbreiding
+plt.figure()
+plt.xlabel('Time (s)')
+plt.ylabel('Temperature (K)')
+plt.plot(factor_times,factor_temperatures)
+plt.xlim(min(factor_times),max(factor_times))
 plt.show()
 ```
 
@@ -348,14 +378,25 @@ pressures = np.zeros(100, dtype=float)
 times = np.linspace(1, 100, 100)
 
 ### YOUR CODE HERE ###
+create_particles(particles)
+for i in range(100):
+    take_time_step(particles)
+    pressures[i] = pressure
+    
 
 plt.figure()
 plt.xlabel('Time [step]')
 plt.ylabel('Pressure [a.u.]')
 
 plt.plot(times, pressures, '-r')
-
+plt.xlim(0,100)
 plt.show()
+
+#Verklaring vorm:
+#In de simulatie bekijken we een gedeelte van alle deeltjes die daadwerkelijk in een gas zitten.
+#Dit betekent dat we niet alle botsingen zien. Hierdoor zijn er af en toe geen botsingen en soms één of meerdere.
+#In de grafiek vertaalt zich dat bij geen botsing tot geen piek en bij botsingen tot pieken.
+#Hoe meer botsingen er zijn, hoe hoger de piek zal zijn.
 
 ```
 
@@ -377,7 +418,13 @@ Zet je initiële waarden weer terug.
 
 ```python tags=[]
 ### YOUR CODE HERE ###
+#Uitvoering simulatie:
+#Met box_size_0 * np.sqrt(10)
+#In de simulatie zijn vaker pieken te zien
 
+#Gevolg niet aanpassen volume:
+#Als het volume niet aangepast wordt, zullen de hoeveelheid deeltjes misschien niet meer in de box passen.
+#Ook zal de druk hoger worden, waardoor er meer botsingen plaatsvinden.
 ```
 
 Een goedkoper alternatief bestaat uit het middelen van de druk over de tijd.
@@ -424,9 +471,19 @@ pressures = np.zeros(N_steps, dtype=float)
 times = np.linspace(1, N_steps, N_steps)
 
 create_particles(particles)
-
 ### YOUR CODE HERE ###
+for i in range(N_steps):
+    take_time_step(particles)
+    pressures[i] = pressure
+    
 
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+
+plt.plot(times, pressures, '-r')
+plt.xlim(0,N_steps)
+plt.show()
 ```
 
 Met de middeling kun je beter zien wat de gemiddelde waarde voor de druk in dit systeem is. Als dit voor jouw simulatie lastig is kan je de factor `alpha` aanpassen in de functie 'handle_walls`, zodat je over een langere periode het gemiddelde neemt. Hou daarbij wel rekening met de eis in [bovenstaande formule](int_norm)
@@ -437,7 +494,7 @@ We kunnen de gevonden druk nu wel uitdrukken in SI-eenheden met behulp van de vo
 ```
 
 ```{solution} ex-druktemp-7
-### YOUR CODE HERE ###
+De dichtheid in ons model is veel groter dan in de fietsband, waardoor de druk hoger is in dit model. Daarnaast is dit model 2D en krijgt dus de eenheid N/m, terwijl dit bij de fietsband (3D) N/m^2 is. Ook wordt er in het model gewerkt met een beperkt aantal deeltjes (N = 40), in plaats van een realistisch aantal moleculen.
 ```
 
 
@@ -449,7 +506,7 @@ Leg op basis van de vormen die je ziet en de bijbehorende wiskunde uit dat dit e
 ```
 
 ```{solution} ex-druktemp-8
-### YOUR CODE HERE ###
+In de plot is na een piek elke keer te zien dat de druk exponentieel afneemt. Ook is in de formule te zien dat de weegfactor van een eerdere meting exponentieel afneemt. Het voortschrijdend gemiddelde is zichtbaar door het feit dat er een gewogen gemiddelde wordt berekend van eerdere metingen en de meting op het moment zelf. Hierdoor wordt het gemiddelde in de tijd als het ware meegenomen.
 ```
 
 
@@ -480,6 +537,19 @@ Controleer of je uitkomst overeenkomt met de theorie en verifieer hiermee de cod
 
 ```python
 ### YOUR CODE HERE ###
+P_theorie = (N * np.mean([p.kin_energy for p in particles]))/(BOX_SIZE_0**2)
+P_sim = np.mean(pressures[50:])
+
+print('De druk volgens de theorie: %.2f' % P_theorie)
+print('De druk volgens de simulatie: %.2f' % P_sim)
+
+afwijking = ((P_sim-P_theorie)/P_theorie)*100
+print('De procentuele afwijking is: %.2f%%' % afwijking)
+
+#De afwijking is te verklaren doordat er in het theorietische model
+#gebruik gemaakt wordt van puntmassa's, die dus geen radius hebben,
+#en doordat er met een beperkt aantal tijdstappen en deeltjes is gewerkt.
+
 ```
 
 In [de formule voor de tweedimensionale druk](2d_pressure) kan je de structuur van de ideale gaswet herkennen. 
@@ -493,7 +563,12 @@ Herleid dezelfde formule af voor het driedimensionale geval. Laat zien welke rel
 
 ```{solution} ex-druktemp9b
 Geef hier de relatie tussen de constanten...
-### YOUR CODE HERE ###
+
+Het microscopische model is $$p V = \frac{1}{3} m N \langle v^2 \rangle$$, het macroscopische model is $$p V = N k_b T$$. 
+
+Door dit aan elkaar gelijk te stellen krijg je $\frac{1}{3} m \langle v^2 \rangle = k_b T $. Hieruit volgt $E_k = \frac{3}{2} k_B T$
+en $k_B = \frac{m \langle v^2 \rangle}{3T}$.
+
 ```
 
 

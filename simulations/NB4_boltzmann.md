@@ -166,6 +166,11 @@ def create_uniform_particles(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
     particles.clear()
     ### YOUR CODE HERE ###
+    for i in range(N):
+        vx = 0
+        vy = V_0
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+        particles.append(ParticleClass(m=1.0, v=[vx, vy], r=pos, R=RADIUS))
 ```
 
 
@@ -177,10 +182,39 @@ Creëer `N` deeltjes met deze functie en plot hiervan de kinetische energie in d
 ```python tags=["NB4_numsteps"]
 # Jouw antwoord
 
-#def calculate_num_steps():
-#    return ...
+def calculate_num_steps():
+    tot_dist = 2*BOX_SIZE_0
+    tot_time = tot_dist/V_0
+    return int(tot_time/DT)
 
 ### YOUR CODE HERE ###
+particles = []
+create_uniform_particles(particles)
+
+num_steps = calculate_num_steps()
+times = []
+kin_energy_x = []
+kin_energy_y = []
+
+for i in range(num_steps):
+    times.append(i*DT)
+
+    k_e_x = sum(0.5 * p.m * p.v[0]**2 for p in particles)
+    k_e_y = sum(0.5 * p.m * p.v[1]**2 for p in particles)
+
+    kin_energy_x.append(k_e_x)
+    kin_energy_y.append(k_e_y)
+
+    take_time_step(particles)
+
+plt.figure()
+plt.plot(times,kin_energy_x,label='Kinetische energie in x-richting')
+plt.plot(times,kin_energy_y,label='Kinetische energie in y-richting')
+plt.legend()
+plt.xlabel('Tijd (s)')
+plt.ylabel('Kinetische energie in x- en y-richting (J)')
+plt.xlim(0,20)
+plt.plot()
 ```
 
 <!-- #region tags=[] -->
