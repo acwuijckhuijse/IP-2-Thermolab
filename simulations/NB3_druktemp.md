@@ -236,7 +236,7 @@ def temperature(particles) -> float:
         
     mean_kin_energy = kin_tot /len(particles) #gemiddelde waarde kinetische energie
 
-    temp = (2*mean_kin_energy*factor_kin)/(f*k) #berekening temp
+    temp = (2*mean_kin_energy*factor_kin)/(f*k) #berekening temp [K]
     
     return temp
 ```
@@ -253,7 +253,7 @@ Gebruik deze functie om een simulatie te maken waarin je de temperatuur als func
 # ruimte voor uitwerking
 
 factor_v = 410 #karakteristieke snelheid deeltje [m/s]
-factor_x = 0.3e-9 #lengtefactor [m], straal N2/radius
+factor_x = 0.3e-9 #lengtefactor [m]
 factor_t = factor_x/factor_v #tijdfactor [s]
 
 particles = []
@@ -269,18 +269,7 @@ for i in range(100):
     ### YOUR CODE HERE ###
     temperatures[i] = temperature(particles)
 
-factor_times = times*factor_t*0.1
-#temperatures = (temperatures*factor_kin)/k
-
-#plot zonder uitbreiding
-plt.figure()
-plt.xlabel('Time')
-plt.ylabel('Temperature')
-# plotten van tijd tegen temperatuur
-### YOUR CODE HERE ###
-plt.plot(times,temperatures)
-plt.xlim(0,100)
-plt.show()
+factor_times = times*factor_t*DT
 
 #plot met uitbreiding
 plt.figure()
