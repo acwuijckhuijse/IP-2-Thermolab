@@ -404,7 +404,27 @@ for i in range(5000):
 norm_counts = tot_counts / 20
 
 def maxwell2d(v,a):
-### YOUR CODE HERE ###
+    return a*v*np.exp(-0.5*a*v**2) #a=m/kT
+    
+bin_cen = (bins[:-1]+bins[1:])/2
+
+val, cov = curve_fit(maxwell2d,bin_cen,norm_counts)
+a = val[0]
+
+m = 1.0
+k = 1.380649e-23
+kT = m/a
+T = kT/k
+
+print('De gevonden temperatuur is %e K' % T)
+#De hoge gevonden temperatuur is logisch aangezien de massa van het deeltje erg groot is,
+#waardoor hij dus erg veel energie heeft en dus ook een hoge temperatuur heeft.
+
+plt.stairs(norm_counts, bins, fill='True',label='Simulatie')
+v_fit = np.linspace(0,3*V_0,150)
+plt.plot(v_fit,maxwell2d(v_fit,a),'r-',label='Fit')
+plt.legend()
+plt.show()
 ```
 
 ```{exercise}
