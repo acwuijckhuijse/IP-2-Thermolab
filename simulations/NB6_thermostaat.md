@@ -104,6 +104,42 @@ Neem de functie die je in het vorige werkblad hebt geprogrammeerd voor `left_rig
 ```
 
 ```python tags=["NB6_3"]
+#toegevoegd uit NB5
+def create_particles(particles):
+    """ Leegmaken en opnieuw aanmaken van deeltjes  in lijst """
+    global box_length, box_height
+    particles.clear()
+    for _ in range(N):
+        vx = np.random.uniform(-V_0, V_0)
+        vy = np.random.choice([-1, 1]) * np.sqrt(V_0**2 - vx**2)        
+        x = np.random.uniform(-box_length/2 + RADIUS, box_length/2 - RADIUS)
+        y = np.random.uniform(-box_height/2 + RADIUS, box_height/2 - RADIUS)
+        particles.append(ParticleClass(m=1.0, v=[vx, vy], r=[x, y], R=RADIUS))
+
+def temperature(particles) -> float:
+    # De oplossing van je vorige werkblad
+    ### YOUR CODE HERE ###
+    factor_m = 4.82e-26 #massa N2 [kg]
+    factor_v = 410 #karakteristieke snelheid deeltje [m/s]
+
+    factor_kin = factor_m*factor_v**2 #kinetische energie [kg * (m/s)**2]
+    
+    k = 1.380649e-23 #constante van Boltzmann [J/K]
+    f = 2 #2 vrijheidsgraden, 2D
+    
+    kin_tot = 0
+    for p in particles:
+        kin_tot += p.kin_energy
+
+    mean_kin_energy = kin_tot /len(particles) #gemiddelde waarde kinetische energie
+
+    temp = (2*mean_kin_energy*factor_kin)/(f*k) #berekening temp [K]
+    
+    return temp
+
+
+        
+
 def top_down_collision(particle: ParticleClass):
     global impulse_outward, box_height
     if abs(particle.r[1]) + particle.R > box_height / 2:
@@ -116,13 +152,21 @@ def left_right_collision(particle: ParticleClass):
     global box_length, v_piston, impulse_outward, work
     if particle.r[0] > box_length/2 - particle.R:
         # kopieer de correcte code van de functie zoals je die in het vorige werkblad hebt opgesteld
-        ### YOUR CODE HERE ###
+        particle.r[0] = box_length/2 - particle.R
+        v_oud = particle.v[0]
+        particle.v[0] = -v_oud + 2 * v_piston
+        delta_p = particle.m * abs(particle.v[0] - v_oud)
+        impulse_outward += delta_p
+        work += v_piston * delta_p
     elif particle.r[0] < -box_length/2 + particle.R:
         # kopieer de correcte code van de functie zoals je die in het vorige werkblad hebt opgesteld
-        ### YOUR CODE HERE ###
+        particle.r[0] = -box_length/2 + particle.R
+        v_oud = particle.v[0]
+        particle.v[0] = -v_oud - 2 * v_piston
+        delta_p = particle.m * abs(particle.v[0] - v_oud)
+        impulse_outward += delta_p
+        work += v_piston * delta_p
 
-    return temp
-        
 def handle_collisions(particles):
     """ alle onderlinge botsingen afhandelen voor deeltjes in lijst """
     num_particles = len(particles)
@@ -238,12 +282,22 @@ def top_down_collision(particle: ParticleClass) -> None:
         particle.r[1] = box_height/2 - particle.R
         particle.v[1] *= -1
         ### YOUR CODE HERE ###
+        vy_voor = abs(particle.v[1])
+        if set_temp > 0:
+            particle.v *= np.sqrt(set_temp / temperature(particles))
+        impulse_outward += particle.m * (vy_voor + abs(particle.v[1]))
+        heat += particle.kin_energy - kin_voor
     elif particle.r[1] < -box_height/2 + particle.R:
         v_voor = particle.v
         kin_voor = particle.kin_energy
         particle.r[1] = -box_height/2 + particle.R
         particle.v[1] *= -1
         ### YOUR CODE HERE ###
+        vy_voor = abs(particle.v[1])
+        if set_temp > 0:
+            particle.v *= np.sqrt(set_temp / temperature(particles))
+        impulse_outward += particle.m * (vy_voor + abs(particle.v[1]))
+        heat += particle.kin_energy - kin_voor
 ```
 
 Met deze nieuwe definitie van de functies, draaien we een simulatie waarin we zowel de temperatuur als de druk plotten als functie van het volume.
@@ -357,6 +411,31 @@ def power_law(vol, a, b, n):
     return a * (vol-b)**n    
 
 ### YOUR CODE HERE ###
+p0 = np.mean(pressures[100:110])
+p1 = np.mean(pressures[-10:])
+V0 = np.mean(volumes[100:110])
+V1 = np.mean(volumes[-10:])
+
+n_init = -np.log(p0/p1) / np.log(V0/V1)
+a_init = p0 * V0**(n_init)
+print(n_init)
+print(a_init)
+b_init = N * np.pi * RADIUS**2
+print(b_init)
+
+val, cov = curve_fit(power_law,volumes[100:],pressures[100:],p0=[a_init,b_init,n_init])
+a_fit, b_fit, n_fit = val
+
+print('De gevonden waarde a = %.2f en gevonden waarde b = %.2f' % (a_fit,b_fit))
+print('De exponent n is %.2f' % n_fit)
+
+plt.figure()
+plt.plot(volumes,pressures,'-b',label='Simulatiedata')
+plt.plot(volumes[100:],power_law(volumes[100:],a_fit,b_fit,n_fit),'-r',label=f'Fit (n = {n_fit:.2f})')
+plt.xlabel('Volume')
+plt.ylabel('Druk')
+plt.legend()
+plt.show()
 
 ```
 
@@ -368,7 +447,7 @@ Als je ervan uit kan gaan dat de afvoer van warmte evenredig is met het verschil
 ```
 
 ```{solution} ex-thermostat-06
-### YOUR CODE HERE ###
+Als de wanden naar elkaar toe bewegen, wordt het volume kleiner en stijgt de druk. Hierdoor zijn er meer botsingen tegen de wanden en neemt de hoeveelheid arbeid toe. Omdat de afvoer van warmte evenredig is met het verschil tussen de starttemperatuur en de actuele temperatuur, moet de temperatuur van het gas steeds hoger worden om de extra hoeveelheid arbeid te kunnen afvoeren als warmte.
 ```
 
 
@@ -391,6 +470,22 @@ plt.ylabel('Energy [J]')
 # plot deze combinatie als functie van de `volumes`.
 
 ### YOUR CODE HERE ###
+M_deeltje = 4.82e-26 #[kg]
+v_schaal = 1e3
+factor_E = M_deeltje * v_schaal**2
+
+U_J = N*k_B*temperatures
+Q_J = heats*factor_E
+W_J = works*factor_E
+
+E = U_J - Q_J + W_J
+
+plt.plot(volumes,E,'-r',label='U-Q+W')
+plt.ylim(0,1e-19)
+plt.legend()
+plt.show()
+
+
 ```
 
 In het boek wordt uitgelegd dat er maar twee vormen van energieoverdracht zijn van een systeem naar de omgeving. Dit kan via warmteoverdracht of via arbeid.
